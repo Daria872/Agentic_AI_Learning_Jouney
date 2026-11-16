@@ -1,0 +1,10 @@
+Hugging Face:
+It is a platform which is used to access and use open-source models for free.
+-> Open the website and click Models->adjust parameters->Choose model->Go to Files and Versions-> .json(i/p and metadata to train model)->tensors(actual model file)
+-> Use the Model
+IN GOOGLE COLLAB:
+-> Connect to hosted env (T4-Practice; L4-Production)
+-> Load all the cells(install transformers, connect to hugging face using pipe and pull all the coding files, convert the words to vectors(numerical rep) through tokenisation, give i.p and define role as well as content, adjust token_size using max_token)
+IN TRANSFORMER
+-> Access by copy-pasting the codes to VS Code-> temrinal-> pip install transformers
+-> In space, use the models and perform tasks

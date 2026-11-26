@@ -1,0 +1,277 @@
+I) Project 1: Agentic Medical Analyzer
+
+1. What problem does it solve?
+It is a multi-agent healthcare triage platform designed to process user-provided health information and generate structured, context-aware medical insights.
+Instead of using one general-purpose AI agent for everything, the system uses specialized agents with different responsibilities.
+2. Architecture
+Frontend/User input -> FastAPI (endpoint) -> Pydantic Validation -> Agent Orchaestration Layer(GOOGLE ADK-> Agent1: Process health information, Agent2: Risk assessment, Agent3: Department routing, Agent4: Prescribes actions -> Tools+Guardrails -> Info stored in postgre sql 
+3. Code:
+A. Basic Google ADK agent
+#In google ADK, import agents
+from google.adk.agents import Agent
+#Use the Agent() and specify the name, model, instruction given to the agent
+medical_agent = Agent(
+    name="medical_analyzer",
+    model="gemini-2.5-flash",
+    instruction="""
+    Analyze the provided health information.
+    Provide structured, cautious insights.
+    Do not claim to diagnose diseases.
+    """
+B. Tool calling
+#Tool calling involves defining a function 
+def get_health_information(topic: str):
+    return {
+        "topic": topic,
+        "information": "Relevant health information"
+    }
+#Then, create the agent and under tools call the function
+agent = Agent(
+    name="health_agent",
+    model="gemini-2.5-flash",
+    instruction="Use tools when necessary.",
+    tools=[get_health_information]
+)
+C. FastAPI endpoint
+#Import pydantic and fastapi
+from fastapi import FastAPI
+from pydantic import BaseModel
+#Create the application
+app = FastAPI()
+#Create a basic class
+class HealthRequest(BaseModel):
+    symptoms: str
+    age: int
+#Create the analysis using the data
+@app.post("/analyze")
+def analyze(data: HealthRequest):
+    return {
+        "message": "Analysis requested",
+        "symptoms": data.symptoms,
+        "age": data.age
+    }
+D. Guardrail
+#Take the symptoms into consideration
+def validate_input(symptoms):
+  #Ensure the symptoms is within 2000 characters 
+    if not symptoms or len(symptoms) > 2000:
+        raise ValueError("Invalid input")
+
+    return True
+)
+What is Google ADK?	Google's framework for developing, orchestrating and evaluating AI agents.
+What is orchestration?	Coordinating agents, tasks and their execution sequence.
+What is fallback handling?	An alternative response or execution path when the primary operation fails.
+Why Pydantic?	Data validation and schema enforcement.
+
+II) Project 2: Unilog – AI Product Intelligence
+1. What problem does it solve?
+It uses Retrieval-Augmented Generation (RAG) to answer questions using relevant information retrieved from product documents instead of depending entirely on the LLM's pretrained knowledge.
+2. Flow:
+PDF/Product doc -> Document loading -> Text cleaning+chunking -> Tokenisation+Embedding -> Qdrant vector database 
+Query phase:
+User Query -> Convert to embedding -> Semantic Similarity Search -> Context+prompt -> Gemini/OpenAI -> FastAPI -> React
+3. Code:
+A. Chunking
+def chunk_text(text, chunk_size=500, overlap=50):
+    chunks = []
+    start = 0
+
+    while start < len(text):
+        end = start + chunk_size
+        chunks.append(text[start:end])
+        start += chunk_size - overlap
+
+    return chunks
+B. Embeddings
+#For sentence_tranformers use model all-MiniLM-L6-V2
+from sentence_transformers import SentenceTransformer
+
+model = SentenceTransformer(
+    "all-MiniLM-L6-v2"
+)
+
+text = ["AI improves product discovery"]
+
+vectors = model.encode(text)
+C. Cosine similarity
+Similarity(A,B)=(A.B)/||A||||B||
+A higher cosine similarity generally means two vectors point in more similar directions.
+print(vectors.shape)
+def rag_pipeline(question):
+    query_vector = embed(question)
+
+    documents = vector_db.search(
+        query_vector
+    )
+
+    context = "\n".join(documents)
+
+    prompt = f"""
+    Answer using the context only.
+
+    Context: {context}
+    Question: {question}
+    """
+
+    answer = llm.generate(prompt)
+
+    return answer
+
+III) Project 3: AgentPay – Agentic Payment Automation
+
+1. Problem statement
+AgentPay automates payment operations using natural-language intent classification and agent-based task execution, while enforcing authorization and transaction safety.
+Example:
+User: "Pay ₹5,000 to Vendor A."
+The system needs to understand the request, extract the amount and recipient, validate the transaction, check policies and invoke the payment operation.
+2. Flow
+-> React sends the request to the backend.
+-> DistilBERT classifies the intent as a payment request. (Natural lang intent)
+-> The system extracts transaction entities such as amount and recipient.
+-> Google ADK coordinates the payment workflow.
+-> Validation checks whether the amount and recipient are valid.
+-> The policy engine checks whether approval is required.
+-> A human approves the high-value transaction.
+-> The payment tool communicates with Razorpay.
+-> The result is recorded in PostgreSQL.
+3. Code:
+A. Transaction validation
+def validate_payment(amount, recipient):
+    if amount <= 0:
+        return False
+
+    if not recipient:
+        return False
+
+    return True
+B. Approval mechanism
+def requires_approval(amount):
+    APPROVAL_LIMIT = 10000
+
+    if amount > APPROVAL_LIMIT:
+        return True
+
+    return False
+C. Intent classification – conceptual example
+from transformers import pipeline
+
+classifier = pipeline(
+    "text-classification",
+    model="YOUR_DISTILBERT_MODEL"
+)
+
+result = classifier(
+    "Transfer 5000 rupees to ABC"
+)
+
+print(result)
+What is DistilBERT?	A smaller, faster distilled version of BERT.
+What is NLP?	Natural Language Processing.
+What is intent classification?	Identifying the purpose of a user's text.
+What are entities?	Important extracted values like amount, name and date.
+What is HITL?	Human-in-the-Loop; human approval during automated workflows.
+Why Razorpay?	Payment gateway integration.
+What is an audit trail?	A record of actions and transactions.
+What is idempotency?	Repeating an operation safely without duplicating its effect.
+Why guardrails?	To prevent unauthorized or unsafe transactions.
+
+IV) Project 4: Chakravyuh AI – Intelligent Network Security
+
+1. Problem statement
+An AI-driven network security system that monitors network traffic, detects anomalous behaviour, predicts potential threats and supports targeted host isolation.
+2. Architecture
+Network Traffic Collection(Packets, flows, network events) -> Feature Extraction + Preprocessing -> ST-GNN-Spatial and temporal pattern analysis(representation as graph) -> RSSM-Temporal/state-based prediction modelling(To forecast steps) -> Threat Detection(Anomaly identification and threat events) -> FastAPI + WebSockets(Backend + real-time updates) -> Next.js Dashboard + Security Event Logs
+ST-GNN – Spatio-Temporal Graph Neural Network
+- Spatial: Relationships between connected network nodes.
+- Temporal: How network behaviour changes over time.
+- Graph: Nodes and edges represent entities and relationships.
+Example: Computers are nodes, network connections are edges.
+RSSM – Recurrent State-Space Model
+A model that learns representations of system states and their evolution over time. It can be used to predict future states from sequential observations.
+WebSockets
+WebSockets maintain a persistent, two-way connection between the client and server. (To trace the steps in virtual world and ensure that if there's a threat it is detected and the network connection is disconnected)
+Unlike ordinary HTTP request-response communication, the server can push updates to the client without waiting for another request.
+3. Code
+-> FastAPI backend:
+from fastapi import FastAPI, WebSocket
+
+app = FastAPI()
+
+@app.websocket("/ws")
+async def websocket_endpoint(ws: WebSocket):
+    await ws.accept()
+
+    while True:
+        data = await ws.receive_text()
+
+        await ws.send_text(
+            f"Security event: {data}"
+        )
+-> Client:
+const socket = new WebSocket(
+    "ws://localhost:8000/ws"
+);
+
+socket.onmessage = (event) => {
+    console.log(event.data);
+};
+
+socket.onopen = () => {
+    socket.send("Network anomaly detected");
+};
+
+V) Project 5: VisionAI – Computer Vision Intelligence
+1. Problem statement
+An image classification system that uses Convolutional Neural Networks to identify and classify images.
+2. Flow
+Input image -> preprocessing -> CNN model (convolution-ReLu-Pooling) -> Flatten+dense layer -> Prediction -> FastAPI -> React -> PostGre SQL
+3. Explain CNN
+A Convolutional Neural Network is a deep learning architecture primarily used for image-related tasks.
+Layer	Purpose
+Input	Receives image pixels
+Convolution	Extracts image features
+ReLU	Introduces non-linearity
+Pooling	Reduces spatial dimensions
+Flatten	Converts feature maps into a vector
+Dense	Performs classification
+Softmax	Produces class probabilities
+4. Code
+-> CNN
+import tensorflow as tf
+from tensorflow.keras import layers, models
+
+model = models.Sequential([
+    layers.Input(shape=(128, 128, 3)),
+
+    layers.Conv2D(
+        32, (3, 3), activation='relu'
+    ),
+
+    layers.MaxPooling2D((2, 2)),
+
+    layers.Conv2D(
+        64, (3, 3), activation='relu'
+    ),
+
+    layers.MaxPooling2D((2, 2)),
+
+    layers.Flatten(),
+
+    layers.Dense(128, activation='relu'),
+
+    layers.Dense(5, activation='softmax')
+])
+
+model.compile(
+    optimizer='adam',
+    loss='categorical_crossentropy',
+    metrics=['accuracy']
+)
+-> Training
+model.fit(
+    train_data,
+    epochs=10,
+    validation_data=val_data
+)
+model.save("vision_model.keras")
